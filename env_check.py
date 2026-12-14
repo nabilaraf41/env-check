@@ -1,0 +1,72 @@
+"""Find .env problems before they break your app. Prints variable names only, never values."""
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CODE = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
+SKIP = {".git", "node_modules", ".venv", "venv", "dist", "build", ".next", "__pycache__", "site-packages"}
+KEY = re.compile(r"^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=\s*(.*)$")
+USED = re.compile(
+    r"""(?:process\.env|import\.meta\.env)\.([A-Z_][A-Z0-9_]*)"""
+    r"""|process\.env\[\s*['"](\w+)['"]"""
+    r"""|os\.environ\[\s*['"](\w+)['"]"""
+    r"""|(?:os\.environ\.get|os\.getenv|\bgetenv)\(\s*['"](\w+)['"]"""
+)
+BUILT_IN = {"NODE_ENV", "MODE", "DEV", "PROD", "SSR", "BASE_URL", "PATH", "HOME", "CI", "GITHUB_ACTIONS"}
+
+
+def read_env(path):
+    """Returns {name: has_a_value}."""
+    found = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            m = KEY.match(line)
+            if m:
+                value = m[2].strip()
+                found[m[1]] = value not in ("", '""', "''") and not value.startswith("#")
+    return found
+
+
+def used_in_code(root):
+    """Returns {name: first file that reads it}."""
+    found = {}
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP and not Path(folder, d, "pyvenv.cfg").exists())
+        for path in (Path(folder, f) for f in sorted(files)):
+            if path.suffix in CODE:
+                for m in USED.finditer(path.read_text(encoding="utf-8", errors="ignore")):
+                    found.setdefault(next(g for g in m.groups() if g), path.relative_to(root).as_posix())
+    return {k: v for k, v in found.items() if k not in BUILT_IN}
+
+
+def check(root=".", env=".env", example=".env.example"):
+    """Returns a list of problems as text."""
+    root = Path(root)
+    have, want, used = read_env(root / env), read_env(root / example), used_in_code(root)
+    out = []
+    if (root / env).exists():
+        out += [f"missing    {k} is in {example} but not in {env}" for k in want if k not in have]
+        out += [f"empty      {k} has no value in {env}" for k in want if have.get(k) is False and want[k]]
+    out += [f"undocumented  {k} is used in {used[k]} but not in {example}" for k in used if k not in want]
+    tracked = subprocess.run(["git", "ls-files", "--", env], cwd=root, capture_output=True, text=True)
+    if tracked.stdout.strip():
+        out.append(f"DANGER     {env} is committed to git. Run: git rm --cached {env}, then change those secrets")
+    return out
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="env-check", description=__doc__)
+    p.add_argument("root", nargs="?", default=".", help="project folder (default: here)")
+    p.add_argument("--env", default=".env")
+    p.add_argument("--example", default=".env.example")
+    a = p.parse_args(argv)
+    problems = check(a.root, a.env, a.example)
+    print("\n".join(problems) or "ok: no .env problems found")
+    return bool(problems)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
