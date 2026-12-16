@@ -14,15 +14,44 @@ DANGER     .env is committed to git. Run: git rm --cached .env, then change thos
 
 It prints variable names only, never their values, so the output is safe to paste in a chat or a CI log.
 
-## Use
+## Install
 
 ```
-curl -O https://raw.githubusercontent.com/nabilaraf41/env-check/main/env_check.py
-python env_check.py            # this folder
-python env_check.py ../my-app  # another one
+pip install git+https://github.com/nabilaraf41/env-check
+env-check            # this folder
+env-check ../my-app  # another one
 ```
+
+Or grab the single file: `curl -O https://raw.githubusercontent.com/nabilaraf41/env-check/main/env_check.py`, then `python env_check.py`.
 
 It exits with 1 if it finds a problem. No dependencies, Python 3.8+.
+
+### Before every commit (pre-commit)
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/nabilaraf41/env-check
+    rev: v0.1.0
+    hooks:
+      - id: env-check
+```
+
+### In Claude Code
+
+```
+/plugin marketplace add nabilaraf41/env-check
+/plugin install env-check@env-check
+```
+
+Then type `/env-check`. It runs the check and offers to fix `.env.example` for you.
+
+### In CI
+
+```yaml
+- uses: actions/checkout@v4
+- run: pip install git+https://github.com/nabilaraf41/env-check && env-check
+```
 
 ## What it reads
 

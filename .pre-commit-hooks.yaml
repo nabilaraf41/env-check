@@ -1,0 +1,7 @@
+- id: env-check
+  name: env-check
+  description: Find missing, empty and undocumented .env variables
+  entry: env-check
+  language: python
+  pass_filenames: false
+  always_run: true
