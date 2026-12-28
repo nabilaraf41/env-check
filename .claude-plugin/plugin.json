@@ -1,7 +1,7 @@
 {
   "name": "env-check",
   "description": "Find missing, empty and undocumented .env variables",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {"name": "MD Anwar Nabil Araf"},
   "homepage": "https://github.com/nabilaraf41/env-check",
   "license": "MIT"

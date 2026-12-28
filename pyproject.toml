@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "env-check"
-version = "0.1.0"
+version = "0.1.1"
 description = "Find missing, empty and undocumented .env variables before they break your app"
 readme = "README.md"
 license = {text = "MIT"}
