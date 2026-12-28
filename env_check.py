@@ -12,10 +12,13 @@ KEY = re.compile(r"^\s*(?:export\s+)?([A-Za-z_]\w*)\s*=\s*(.*)$")
 USED = re.compile(
     r"""(?:process\.env|import\.meta\.env)\.([A-Z_][A-Z0-9_]*)"""
     r"""|process\.env\[\s*['"](\w+)['"]"""
-    r"""|os\.environ\[\s*['"](\w+)['"]"""
-    r"""|(?:os\.environ\.get|os\.getenv|\bgetenv)\(\s*['"](\w+)['"]"""
+    r"""|os\.environ\[\s*['"](\w+)['"]\s*\](?!\s*=[^=])"""  # not when it is being set
+    r"""|(?:os\.environ\.(?:get|setdefault)|os\.getenv|\bgetenv)\(\s*['"](\w+)['"]"""
 )
-BUILT_IN = {"NODE_ENV", "MODE", "DEV", "PROD", "SSR", "BASE_URL", "PATH", "HOME", "CI", "GITHUB_ACTIONS"}
+# const { A, B: b, C = "x" } = process.env
+UNPACKED = re.compile(r"\{([^{}]*)\}\s*=\s*(?:process|import\.meta)\.env\b(?!\s*[.\[])")
+BUILT_IN = {"NODE_ENV", "MODE", "DEV", "PROD", "SSR", "BASE_URL", "PATH", "HOME", "CI", "GITHUB_ACTIONS",
+            "DJANGO_SETTINGS_MODULE"}
 
 
 def read_env(path):
@@ -30,6 +33,17 @@ def read_env(path):
     return found
 
 
+def names_in(text):
+    for m in USED.finditer(text):
+        yield next(g for g in m.groups() if g)
+    for m in UNPACKED.finditer(text):
+        inside = re.sub(r"""//.*|"[^"\n]*"|'[^'\n]*'""", "", m[1])
+        for part in inside.split(","):
+            name = re.match(r"\s*([A-Za-z_]\w*)\s*(?=[:=]|$)", part)
+            if name:
+                yield name[1]
+
+
 def used_in_code(root):
     """Returns {name: first file that reads it}."""
     found = {}
@@ -37,8 +51,8 @@ def used_in_code(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP and not Path(folder, d, "pyvenv.cfg").exists())
         for path in (Path(folder, f) for f in sorted(files)):
             if path.suffix in CODE:
-                for m in USED.finditer(path.read_text(encoding="utf-8", errors="ignore")):
-                    found.setdefault(next(g for g in m.groups() if g), path.relative_to(root).as_posix())
+                for name in names_in(path.read_text(encoding="utf-8", errors="ignore")):
+                    found.setdefault(name, path.relative_to(root).as_posix())
     return {k: v for k, v in found.items() if k not in BUILT_IN}
 
 

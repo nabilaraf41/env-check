@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from env_check import check
+from env_check import check, names_in
 
 
 class EnvCheck(unittest.TestCase):
@@ -33,6 +33,7 @@ class EnvCheck(unittest.TestCase):
     def test_undocumented_in_js_and_python(self):
         self.write("web/a.ts", "process.env.API_URL; import.meta.env.VITE_KEY; process.env.NODE_ENV")
         self.write("b.py", "os.environ.get('DB_URL')")
+        self.write("manage.py", "os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'site.settings')")
         self.write("node_modules/x/i.js", "process.env.NOT_MINE")
         self.write(".venv312/pyvenv.cfg", "")
         self.write(".venv312/Scripts/y.py", "os.getenv('LIB_ONLY')")
@@ -40,8 +41,24 @@ class EnvCheck(unittest.TestCase):
         for name in ("API_URL", "VITE_KEY", "DB_URL"):
             self.assertIn(name, text)
         self.assertNotIn("NODE_ENV", text)
+        self.assertNotIn("DJANGO", text)
         self.assertNotIn("NOT_MINE", text)
         self.assertNotIn("LIB_ONLY", text)
+
+    def test_unpacked_in_javascript(self):
+        code = """const {
+          API_URL, // the server, NOT_THIS
+          DB_URL: db,
+          MODE_NAME = "a, B, c",
+          ...rest
+        } = process.env;
+        const { VITE_KEY } = import.meta.env; const { x } = process.env.CONFIG; const { y } = props"""
+        self.assertEqual(sorted(names_in(code)), ["API_URL", "CONFIG", "DB_URL", "MODE_NAME", "VITE_KEY"])
+
+    def test_setting_is_not_reading(self):
+        code = """os.environ["SET"] = "1"; os.environ.setdefault("PORT", "80")
+        if os.environ["READ"] == "1": pass"""
+        self.assertEqual(sorted(names_in(code)), ["PORT", "READ"])
 
     def test_never_prints_values(self):
         self.write(".env", "OLD=supersecret123\n")
