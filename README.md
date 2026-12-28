@@ -56,8 +56,8 @@ Then type `/env-check`. It runs the check and offers to fix `.env.example` for y
 ## What it reads
 
 - `.env` and `.env.example` (change them with `--env` and `--example`)
-- Python: `os.environ["X"]`, `os.environ.get("X")`, `os.getenv("X")`
-- JavaScript and TypeScript: `process.env.X`, `process.env["X"]`, `import.meta.env.X`
+- Python: `os.environ["X"]`, `os.environ.get("X")`, `os.environ.setdefault("X", ...)`, `os.getenv("X")`
+- JavaScript and TypeScript: `process.env.X`, `process.env["X"]`, `import.meta.env.X`, `const { X } = process.env`
 
 ## Limits
 
