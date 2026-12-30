@@ -32,7 +32,7 @@ It exits with 1 if it finds a problem. No dependencies, Python 3.8+.
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/nabilaraf41/env-check
-    rev: v0.1.0
+    rev: v0.1.2
     hooks:
       - id: env-check
 ```
