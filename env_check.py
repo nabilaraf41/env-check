@@ -21,11 +21,19 @@ BUILT_IN = {"NODE_ENV", "MODE", "DEV", "PROD", "SSR", "BASE_URL", "PATH", "HOME"
             "DJANGO_SETTINGS_MODULE"}
 
 
+def read_text(path):
+    """PowerShell 5 saves UTF-16 when you use >, so look at the first bytes."""
+    data = path.read_bytes()
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", errors="replace")
+    return data.decode("utf-8-sig", errors="replace")
+
+
 def read_env(path):
     """Returns {name: has_a_value}."""
     found = {}
     if path.exists():
-        lines = iter(path.read_text(encoding="utf-8-sig").splitlines())
+        lines = iter(read_text(path).splitlines())
         for line in lines:
             m = KEY.match(line)
             if m:

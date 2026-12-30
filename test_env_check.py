@@ -73,6 +73,12 @@ class EnvCheck(unittest.TestCase):
         self.assertIn("missing    KEY", text)
         self.assertIn("missing    NEXT", text)
 
+    def test_env_saved_by_powershell_or_an_old_editor(self):
+        self.write(".env.example", "A=\nB=\n")
+        for data in ("A=1\r\nB=2\r\n".encode("utf-16"), b"A=1\nB=caf\xe9\n"):
+            (self.root / ".env").write_bytes(data)
+            self.assertEqual(check(self.root), [])
+
     def test_committed_env(self):
         self.write(".env", "A=1\n")
         for cmd in (["init", "-q"], ["add", "-f", ".env"]):
