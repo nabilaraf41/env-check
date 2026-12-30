@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from env_check import check, main, names_in
 
@@ -86,6 +87,13 @@ class EnvCheck(unittest.TestCase):
             main([str(self.root / "typo")])
         self.assertEqual(stop.exception.code, 2)
         self.assertIn("is not a folder", err.getvalue())
+
+    def test_works_without_git(self):
+        self.write(".env", "A=1\n")
+        self.write(".env.example", "A=\n")
+        with mock.patch("subprocess.run", side_effect=FileNotFoundError), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(check(self.root), [])
+        self.assertIn("git not found", err.getvalue())
 
     def test_committed_env(self):
         self.write(".env", "A=1\n")

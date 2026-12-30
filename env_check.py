@@ -77,8 +77,12 @@ def check(root=".", env=".env", example=".env.example"):
         out += [f"missing    {k} is in {example} but not in {env}" for k in want if k not in have]
         out += [f"empty      {k} has no value in {env}" for k in want if have.get(k) is False and want[k]]
     out += [f"undocumented  {k} is used in {used[k]} but not in {example}" for k in used if k not in want]
-    tracked = subprocess.run(["git", "ls-files", "--", env], cwd=root, capture_output=True, text=True)
-    if tracked.stdout.strip():
+    try:
+        tracked = subprocess.run(["git", "ls-files", "--", env], cwd=root, capture_output=True, text=True).stdout
+    except FileNotFoundError:
+        tracked = ""
+        print(f"note: git not found, so I couldn't check if {env} is committed", file=sys.stderr)
+    if tracked.strip():
         out.append(f"DANGER     {env} is committed to git. Run: git rm --cached {env}, then change those secrets")
     return out
 
