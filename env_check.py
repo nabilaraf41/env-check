@@ -33,15 +33,18 @@ def read_env(path):
     """Returns {name: has_a_value}."""
     found = {}
     if path.exists():
-        lines = iter(read_text(path).splitlines())
-        for line in lines:
+        lines = read_text(path).splitlines()
+        skip_to = 0
+        for i, line in enumerate(lines):
+            if i < skip_to:
+                continue
             m = KEY.match(line)
             if m:
                 value = m[2].strip()
                 found[m[1]] = value not in ("", '""', "''") and not value.startswith("#")
                 quote = value[:1]
                 if quote in ('"', "'") and quote not in value[1:]:  # the value goes on over the next lines
-                    next((rest for rest in lines if quote in rest), None)
+                    skip_to = next((j + 1 for j in range(i + 1, len(lines)) if quote in lines[j]), 0)
     return found
 
 

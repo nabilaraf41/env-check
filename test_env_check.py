@@ -76,6 +76,11 @@ class EnvCheck(unittest.TestCase):
         self.assertIn("missing    KEY", text)
         self.assertIn("missing    NEXT", text)
 
+    def test_quote_that_never_closes(self):
+        self.write(".env", 'A="oops\nB=2\n')
+        self.write(".env.example", "A=\nB=\n")
+        self.assertEqual(check(self.root), [])
+
     def test_env_saved_by_powershell_or_an_old_editor(self):
         self.write(".env.example", "A=\nB=\n")
         for data in ("A=1\r\nB=2\r\n".encode("utf-16"), b"A=1\nB=caf\xe9\n"):
