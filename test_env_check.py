@@ -65,6 +65,14 @@ class EnvCheck(unittest.TestCase):
         self.write(".env.example", "NEW=\n")
         self.assertNotIn("supersecret123", "\n".join(check(self.root)))
 
+    def test_value_over_several_lines(self):
+        self.write(".env.example", 'KEY="-----BEGIN KEY-----\nabcDEF123==\n-----END KEY-----"\nNEXT=\n')
+        self.write(".env", "OTHER=1\n")
+        text = "\n".join(check(self.root))
+        self.assertNotIn("abcDEF123", text)
+        self.assertIn("missing    KEY", text)
+        self.assertIn("missing    NEXT", text)
+
     def test_committed_env(self):
         self.write(".env", "A=1\n")
         for cmd in (["init", "-q"], ["add", "-f", ".env"]):
