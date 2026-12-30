@@ -1,9 +1,11 @@
+import contextlib
+import io
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from env_check import check, names_in
+from env_check import check, main, names_in
 
 
 class EnvCheck(unittest.TestCase):
@@ -78,6 +80,12 @@ class EnvCheck(unittest.TestCase):
         for data in ("A=1\r\nB=2\r\n".encode("utf-16"), b"A=1\nB=caf\xe9\n"):
             (self.root / ".env").write_bytes(data)
             self.assertEqual(check(self.root), [])
+
+    def test_wrong_folder(self):
+        with self.assertRaises(SystemExit) as stop, contextlib.redirect_stderr(io.StringIO()) as err:
+            main([str(self.root / "typo")])
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("is not a folder", err.getvalue())
 
     def test_committed_env(self):
         self.write(".env", "A=1\n")

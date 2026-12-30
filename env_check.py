@@ -89,6 +89,8 @@ def main(argv=None):
     p.add_argument("--env", default=".env")
     p.add_argument("--example", default=".env.example")
     a = p.parse_args(argv)
+    if not Path(a.root).is_dir():
+        p.error(f"{a.root} is not a folder")
     problems = check(a.root, a.env, a.example)
     print("\n".join(problems) or "ok: no .env problems found")
     return bool(problems)
